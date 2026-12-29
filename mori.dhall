@@ -41,26 +41,141 @@ in  Schema.Project::{
           ]
         }
       , Schema.Package::{
-        , name = "shoko-adapters"
+        , name = "shoko-postgres-adapter"
         , type = Schema.PackageType.Library
         , language = Schema.Language.Haskell
-        , path = Some "shoko-adapters"
+        , path = Some "shoko-postgres-adapter"
         , description = Some
-            "Scoped SQL, HTTP, email, Kiroku, Message DB, and Kafka topic evidence adapters"
+            "Scoped, read-only PostgreSQL evidence adapter"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "hasql/hasql:hasql"
+          , Schema.Dependency.ByName "hasql/hasql:postgresql-connection-string"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-http-adapter"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-http-adapter"
+        , description = Some
+            "Allowlisted, bounded HTTP action and evidence adapter"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "snoyberg/http-client:http-client"
+          , Schema.Dependency.ByName "snoyberg/http-client:http-client-tls"
+          , Schema.Dependency.ByName "Vlix/http-types:http-types"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-email-adapter"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-email-adapter"
+        , description = Some
+            "Bounded API-backed email evidence and controlled sending adapter"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "haskell/aeson:aeson"
+          , Schema.Dependency.ByName "haskell-hvr/uuid:uuid"
+          , Schema.Dependency.ByName "snoyberg/http-client:http-client"
+          , Schema.Dependency.ByName "snoyberg/http-client:http-client-tls"
+          , Schema.Dependency.ByName "Vlix/http-types:http-types"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-event-store"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-event-store"
+        , description = Some
+            "Store-neutral finite event queries, scans, and evidence"
         , dependencies =
           [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
           , Schema.Dependency.ByName "haskell/aeson:aeson"
           , Schema.Dependency.ByName "haskell/time:time"
           , Schema.Dependency.ByName "haskell-hvr/uuid:uuid"
-          , Schema.Dependency.ByName "haskell/vector:vector"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-event-store-sql"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-event-store-sql"
+        , description = Some
+            "Read-only PostgreSQL event scanner shared by the SQL event-store adapters"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-event-store"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-postgres-adapter"
+          , Schema.Dependency.ByName "hasql/hasql:hasql"
+          , Schema.Dependency.ByName "hasql/hasql:postgresql-connection-string"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-kiroku-adapter"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-kiroku-adapter"
+        , description = Some
+            "Finite, correlated Kiroku event evidence adapter"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-event-store"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-event-store-sql"
           , Schema.Dependency.ByName "shinzui/kiroku:kiroku-store"
+          , Schema.Dependency.ByName "hasql/hasql:hasql"
+          , Schema.Dependency.ByName "haskell-hvr/uuid:uuid"
+          , Schema.Dependency.ByName "haskell/vector:vector"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-message-db-adapter"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-message-db-adapter"
+        , description = Some
+            "Finite, correlated Message DB event evidence adapter"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-event-store"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-event-store-sql"
+          , Schema.Dependency.ByName "haskell/aeson:aeson"
+          , Schema.Dependency.ByName "hasql/hasql:hasql"
+          , Schema.Dependency.ByName "haskell-hvr/uuid:uuid"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-kafka-adapter"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-kafka-adapter"
+        , description = Some
+            "Finite, correlated, read-only Kafka topic evidence adapter"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-event-store"
+          , Schema.Dependency.ByName "haskell/aeson:aeson"
+          , Schema.Dependency.ByName "haskell/time:time"
+          , Schema.Dependency.ByName "haskell-hvr/uuid:uuid"
           , Schema.Dependency.ByName "shinzui/rdkafka-hs:rdkafka-hs"
           , Schema.Dependency.ByName "confluentinc/librdkafka:librdkafka"
-          , Schema.Dependency.ByName "hasql/hasql:postgresql-connection-string"
+          ]
+        }
+      , Schema.Package::{
+        , name = "shoko-event-store-conformance"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "shoko-event-store-conformance"
+        , description = Some
+            "Test-only contract run against the real SQL event stores"
+        , dependencies =
+          [ Schema.Dependency.ByName "shinzui/shoko:shoko-core"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-event-store"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-kiroku-adapter"
+          , Schema.Dependency.ByName "shinzui/shoko:shoko-message-db-adapter"
+          , Schema.Dependency.ByName "shinzui/kiroku:kiroku-store"
           , Schema.Dependency.ByName "hasql/hasql:hasql"
-          , Schema.Dependency.ByName "snoyberg/http-client:http-client"
-          , Schema.Dependency.ByName "snoyberg/http-client:http-client-tls"
-          , Schema.Dependency.ByName "Vlix/http-types:http-types"
           ]
         }
       , Schema.Package::{

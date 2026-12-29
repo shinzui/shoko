@@ -11,17 +11,17 @@ status: "shipped"
 stability: "experimental"
 since: "unreleased"
 packages:
-  - "shoko-adapters"
+  - "shoko-http-adapter"
 interface:
   - "Shoko.Adapter.Http"
   - "Shoko.Adapter.Http.Request"
   - "Shoko.Adapter.Http.Evidence"
 evidence:
   - kind: "test"
-    resource: "shoko-adapters/test/AdapterTests.hs"
+    resource: "shoko-http-adapter/test/HttpTests.hs"
     proves: "Loopback HTTP limits, request scoping, transport boundaries, and typed outcomes."
   - kind: "example"
-    resource: "shoko-adapters/test/AdapterTests.hs"
+    resource: "shoko-http-adapter/test/HttpTests.hs"
     proves: "HTTP commands followed by SQL and REST observations."
 ---
 

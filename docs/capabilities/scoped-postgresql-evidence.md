@@ -11,17 +11,17 @@ status: "shipped"
 stability: "experimental"
 since: "unreleased"
 packages:
-  - "shoko-adapters"
+  - "shoko-postgres-adapter"
 interface:
   - "Shoko.Adapter.Postgres"
   - "Shoko.Adapter.Postgres.Query"
   - "Shoko.Adapter.Postgres.Evidence"
 evidence:
   - kind: "test"
-    resource: "shoko-adapters/test/AdapterTests.hs"
+    resource: "shoko-postgres-adapter/test/PostgresTests.hs"
     proves: "Real PostgreSQL scoping, type, null, timeout, and unavailable-evidence behavior."
   - kind: "example"
-    resource: "shoko-adapters/test/AdapterTests.hs"
+    resource: "shoko-http-adapter/test/HttpTests.hs"
     proves: "Scoped SQL observations used through a core binding."
 ---
 

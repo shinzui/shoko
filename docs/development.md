@@ -1,7 +1,7 @@
 # Development
 
 The workspace contains `shoko-core`, its typed descriptions and bounded runner,
-`shoko-adapters`, and the reusable `shoko-cli` host with separately compiled consumers.
+one package per evidence adapter, and the reusable `shoko-cli` host with separately compiled consumers.
 See the [core](core.md), [adapter](adapters.md), and [host](scenario-hosts.md) guides.
 No staging credentials are needed for local checks.
 

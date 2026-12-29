@@ -17,7 +17,7 @@ def main():
     parser.add_argument("--binaries", type=Path)
     args = parser.parse_args()
     root = Path.cwd()
-    package = root / "shoko-adapters" if (root / "shoko-adapters").is_dir() else root
+    package = root / "shoko-event-store-conformance" if (root / "shoko-event-store-conformance").is_dir() else root
     fixtures = package / "test/EventStore/Fixture"
     manifest = json.loads((fixtures / "sources.json").read_text())
     selected = [s for s in manifest["sources"] if args.store in ("both", s["store"])]

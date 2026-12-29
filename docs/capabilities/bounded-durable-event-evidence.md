@@ -11,14 +11,16 @@ status: "shipped"
 stability: "experimental"
 since: "unreleased"
 packages:
-  - "shoko-adapters"
+  - "shoko-event-store"
+  - "shoko-kiroku-adapter"
+  - "shoko-message-db-adapter"
 interface:
   - "Shoko.Adapter.EventStore"
   - "Shoko.Adapter.Kiroku"
   - "Shoko.Adapter.MessageDb"
 evidence:
   - kind: "conformance"
-    resource: "shoko-adapters/test/EventStore/Contract.hs"
+    resource: "shoko-event-store-conformance/test/EventStore/Contract.hs"
     proves: "Shared core-runner contracts, policy gating, correlation, coverage, and checkpoint preservation across both stores."
   - kind: "test"
     resource: "scripts/test-event-stores"

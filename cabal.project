@@ -1,4 +1,16 @@
-packages: shoko-core shoko-adapters shoko-cli
+packages:
+  shoko-core
+  shoko-postgres-adapter
+  shoko-http-adapter
+  shoko-email-adapter
+  shoko-event-store
+  shoko-event-store-sql
+  shoko-kiroku-adapter
+  shoko-message-db-adapter
+  shoko-kafka-adapter
+  shoko-event-store-conformance
+  shoko-cli
+
 index-state: 2026-10-18T00:00:00Z
 tests: True
 -- Match the released packages in the managed Nix package set.
@@ -36,7 +48,31 @@ source-repository-package
 package shoko-core
   ghc-options: -Werror
 
-package shoko-adapters
+package shoko-postgres-adapter
+  ghc-options: -Werror
+
+package shoko-http-adapter
+  ghc-options: -Werror
+
+package shoko-email-adapter
+  ghc-options: -Werror
+
+package shoko-event-store
+  ghc-options: -Werror
+
+package shoko-event-store-sql
+  ghc-options: -Werror
+
+package shoko-kiroku-adapter
+  ghc-options: -Werror
+
+package shoko-message-db-adapter
+  ghc-options: -Werror
+
+package shoko-kafka-adapter
+  ghc-options: -Werror
+
+package shoko-event-store-conformance
   ghc-options: -Werror
 
 package shoko-cli

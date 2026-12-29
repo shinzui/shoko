@@ -41,14 +41,19 @@ Publish in this order because of the inter-package dependency:
 1. **shoko-core** (`shoko-core/`) is the core framework. It has no internal dependencies.
 2. **shoko-cli** (`shoko-cli/`) depends on `shoko-core` (`>=A.B && <A.(B+1)`).
 
-This package is **NOT released** to Hackage:
+These packages are **NOT released** to Hackage. They keep their own versions
+and are never uploaded or tagged. You still have to update their `shoko-core`
+bounds (step 3) so the workspace keeps building:
 
-- **shoko-adapters** (`shoko-adapters/`). Its library depends on
-  `rdkafka-hs`, a git `source-repository-package` in `cabal.project` that is
-  **not on Hackage**. A package can't be built from Hackage unless all of its
-  dependencies are on Hackage. shoko-adapters keeps its own version and is
-  never uploaded or tagged. You still have to update its `shoko-core` bound
-  (step 3) so the workspace keeps building.
+- **shoko-kafka-adapter** can't be published. It depends on `rdkafka-hs`, a git
+  `source-repository-package` in `cabal.project` that is **not on Hackage**. A
+  package can't be built from Hackage unless all of its dependencies are on
+  Hackage.
+- **shoko-postgres-adapter**, **shoko-http-adapter**, **shoko-email-adapter**,
+  **shoko-event-store**, **shoko-event-store-sql**, **shoko-kiroku-adapter**, and
+  **shoko-message-db-adapter** have no such blocker, but publishing them hasn't
+  been decided. Don't publish them unless the user asks.
+- **shoko-event-store-conformance** contains only tests.
 
 ## Arguments
 
@@ -98,14 +103,14 @@ confirm** before you edit anything.
 
 - Set `version:` to the new shared version in both
   `shoko-core/shoko-core.cabal` and `shoko-cli/shoko-cli.cabal`.
-- Leave `shoko-adapters`'s own version alone.
+- Leave the versions of the adapter and event-store packages alone.
 
 #### Internal dependency bounds
 
-- `shoko-cli` and `shoko-adapters` both declare `shoko-core >=0.3 && <0.4`.
-  When the major (`A.B`) changes, update that bound to `>=A.B && <A.(B+1)` in
-  **both** `shoko-cli/shoko-cli.cabal` and
-  `shoko-adapters/shoko-adapters.cabal`.
+- `shoko-cli` and every adapter and event-store package declare
+  `shoko-core >=0.3 && <0.4`. When the major (`A.B`) changes, update that bound
+  to `>=A.B && <A.(B+1)` in **every** file listed by
+  `git grep -l 'shoko-core >=' -- '*.cabal'`.
 
 #### Changelogs
 
@@ -241,8 +246,8 @@ same command again, which is safe to repeat. **Don't** tag or upload again.
   `nix flake check`, `cabal check`). All of them run before the tag.
 - If any step fails, **stop and report the error.** Don't continue.
 - If the shoko-core upload fails, **don't** upload shoko-cli.
-- Never upload or tag `shoko-adapters`. It stays internal because of its
-  `rdkafka-hs` dependency, which isn't on Hackage.
+- Never upload or tag the adapter and event-store packages. See "Packages" for
+  the reasons.
 - `cabal upload --publish` can't be undone, and Hackage never accepts the same
   version number twice.
 - Record the release in Mori last. Mori keeps recorded releases and their

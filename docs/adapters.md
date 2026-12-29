@@ -1,8 +1,27 @@
 # SQL, HTTP, email, durable event, and Kafka topic adapters
 
-`shoko-adapters` supplies ready-made handlers and IO helpers for context-owned bindings. It
-does not define business operations or infer domain outcomes from status codes.
-See the compiling consumer in `shoko-adapters/test/AdapterTests.hs` for the full
+Each adapter is a separate package. Depend only on the ones a host uses; module
+names do not vary with the package.
+
+| Package | Modules | Client dependency |
+| --- | --- | --- |
+| `shoko-postgres-adapter` | `Shoko.Adapter.Postgres` | hasql |
+| `shoko-http-adapter` | `Shoko.Adapter.Http` | http-client |
+| `shoko-email-adapter` | `Shoko.Adapter.Email`, `Shoko.Adapter.Email.Resend` | http-client |
+| `shoko-kiroku-adapter` | `Shoko.Adapter.Kiroku` | kiroku-store, hasql |
+| `shoko-message-db-adapter` | `Shoko.Adapter.MessageDb` | hasql |
+| `shoko-kafka-adapter` | `Shoko.Adapter.Kafka` | rdkafka-hs |
+
+Three supporting packages are not adapters. `shoko-event-store` holds the
+store-neutral queries and scan evaluation behind Kiroku, Message DB, and Kafka, and
+has no database dependency. `shoko-event-store-sql` holds the read-only snapshot
+scanner shared by the two SQL stores. `shoko-event-store-conformance` contains only
+tests: one contract run against both real SQL stores. The event adapters re-export
+`Shoko.Adapter.EventStore`, so hosts need no direct dependency on these packages.
+
+The adapter packages supply ready-made handlers and IO helpers for context-owned bindings. They
+do not define business operations or infer domain outcomes from status codes.
+See the compiling consumer in `shoko-http-adapter/test/HttpTests.hs` for the full
 inspection → resolution → HTTP command → SQL/REST observation → result path.
 
 PostgreSQL queries use validated `identifier` values, a qualified `Table`, a
@@ -140,7 +159,7 @@ history policy, correlation mode, and event type against the allocated reader
 before capture or observation IO. Decoder functions cannot be compared: reusing
 the same query for acquisition and handler construction remains the caller's
 obligation. The compiling example is
-[`EventStore/Contract.hs`](../shoko-adapters/test/EventStore/Contract.hs).
+[`EventStore/Contract.hs`](../shoko-event-store-conformance/test/EventStore/Contract.hs).
 
 Kiroku accepts credential text, a validated schema name, the public source ID,
 and query. Message DB fixes the server schema to `message_store`. Resources

@@ -27,6 +27,11 @@ provenance:
       at: 2026-10-26T22:20:12Z
       mode: "update"
       note: "Apply review corrections to connection validation, bounded keys, internal module ownership, and TLS lifecycle acceptance."
+    - model: "claude-opus-5-6"
+      harness: "claude-code"
+      at: 2026-12-29T14:37:55Z
+      mode: "update"
+      note: "Retarget the adapter to its own shoko-redis-adapter package after the shoko-adapters split (ADR 0007)."
 ---
 
 # Add a Redis evidence adapter using Hedis
@@ -94,7 +99,7 @@ must exercise pending output and TLS shutdown as well as blocked reads.
 
 ## Decision Log
 
-2026-10-26: Add read-only sampled-state observations inside `shoko-adapters`, following
+2026-10-26: Add read-only sampled-state observations in their own package, following
 the existing PostgreSQL boundary. A Redis key is mutable and may expire or be evicted;
 observing it repeatedly cannot prove continuous absence or exactly-once occurrence.
 The initial operation set is existence, absence, and bounded string value retrieval.
@@ -120,6 +125,11 @@ configuration, define a separate runtime key-limit failure, and keep shared quer
 constructors in a non-exposed internal module. Preserve the intended connection
 and privacy contract with explicit TLS and teardown acceptance controls.
 
+2026-12-29 revision: `shoko-adapters` was split into one package per adapter
+([ADR 0007](../adr/0007-package-each-evidence-adapter-separately.md)). Deliver this
+adapter as a new `shoko-redis-adapter` package, modelled on `shoko-postgres-adapter`,
+with its own native check. The module names and public contract are unchanged.
+
 ## Outcomes & Retrospective
 
 
@@ -142,17 +152,17 @@ authentication, commands, result evaluation, and owned resource release.
 coverage strength for mutable snapshots. `shoko-core/src/Shoko/Runner.hs` already
 interprets this coverage and preserves three verdicts: Pass, Fail, and Unknown.
 
-The closest implementation is `shoko-adapters/src/Shoko/Adapter/Postgres.hs`, with
-descriptors in `shoko-adapters/src/Shoko/Adapter/Postgres/Query.hs` and sanitized
-failures in `shoko-adapters/src/Shoko/Adapter/Postgres/Evidence.hs`. Its pure
+The closest implementation is `shoko-postgres-adapter/src/Shoko/Adapter/Postgres.hs`, with
+descriptors in `shoko-postgres-adapter/src/Shoko/Adapter/Postgres/Query.hs` and sanitized
+failures in `shoko-postgres-adapter/src/Shoko/Adapter/Postgres/Evidence.hs`. Its pure
 `postgresObservation` requires `ReadState` and the descriptor's business-key name;
 `runQuery` validates correlation before opening a connection; `observeQuery`
 returns one typed occurrence with sampled coverage and safe details. Read these
 files as the shape to follow, while using Hedis-specific transport handling.
-`shoko-adapters/test/AdapterTests.hs` contains an existing public-runner consumer.
+`shoko-http-adapter/test/HttpTests.hs` contains an existing public-runner consumer.
 
-`shoko-adapters/shoko-adapters.cabal` is version 0.2.0.0 and currently contains no
-Redis module. It builds on GHC 9.12.4 and GHC2024. `cabal.project.freeze` records the
+`shoko-postgres-adapter/shoko-postgres-adapter.cabal` is the package to model; no
+`shoko-redis-adapter` package exists yet. The workspace builds on GHC 9.12.4 and GHC2024. `cabal.project.freeze` records the
 Cabal dependency selection. `flake.module.nix` owns Shōko's package overrides,
 development tools, and native test fixtures; `flake.nix`, `flake.lock`, and
 `nix/*.nix` are managed through Seihou. `scripts/test-adapters` demonstrates owned
@@ -211,16 +221,17 @@ source when local tag lookup fails, rather than treating corpus HEAD as the rele
 ### M1 — Exercise the real producer-to-observer path
 
 
-Add Hedis to the adapter library and the new `redis-adapter-test` component, using
-the existing common stanza and `-threaded`. Create
-`shoko-adapters/src/Shoko/Adapter/Redis.hs`,
-`shoko-adapters/src/Shoko/Adapter/Redis/Query.hs`, and
-`shoko-adapters/src/Shoko/Adapter/Redis/Evidence.hs` with the interfaces below.
+Create the `shoko-redis-adapter` package with a Hedis-backed library and a
+`redis-adapter-test` component, using the common stanza and `-threaded` from
+`shoko-postgres-adapter`. List it in `cabal.project` with `-Werror`. Create
+`shoko-redis-adapter/src/Shoko/Adapter/Redis.hs`,
+`shoko-redis-adapter/src/Shoko/Adapter/Redis/Query.hs`, and
+`shoko-redis-adapter/src/Shoko/Adapter/Redis/Evidence.hs` with the interfaces below.
 Begin with a bounded string observation, the pure handler, and a small real consumer
-in `shoko-adapters/test/Redis/Contract.hs`, launched by
-`shoko-adapters/test/RedisMain.hs`. Keep fixture/setup Hedis writes in test code.
+in `shoko-redis-adapter/test/Redis/Contract.hs`, launched by
+`shoko-redis-adapter/test/RedisMain.hs`. Keep fixture/setup Hedis writes in test code.
 Put the shared descriptor representation and closed command compiler in
-`shoko-adapters/src/Shoko/Adapter/Redis/Internal.hs`, listed in Cabal's
+`shoko-redis-adapter/src/Shoko/Adapter/Redis/Internal.hs`, listed in Cabal's
 `other-modules`. The public `Query` module re-exports only the opaque types and
 safe constructors/accessors; the umbrella implementation imports the internal
 representation directly. This lets it interpret queries without exposing query
@@ -364,9 +375,9 @@ return. If the released API cannot meet the required finite-release contract,
 record the failing case and resolve the lifecycle/dependency design before M3
 can pass; preserve the unfinished gate rather than silently weakening it.
 
-Add `shoko-adapters/test/Redis/Controlled.hs` for controlled clock and cancellation
+Add `shoko-redis-adapter/test/Redis/Controlled.hs` for controlled clock and cancellation
 cases. Extend `scripts/test-redis` or add
-`shoko-adapters/test/Redis/Fixture/server.py` for a small controlled socket peer
+`shoko-redis-adapter/test/Redis/Fixture/server.py` for a small controlled socket peer
 using RESP, Redis's request/reply wire format. It must observe that requests arrive
 and that timeout/cancellation closes the client socket, rather than relying only
 on sleeps. Exercise stalls during initial authentication and during a command,
@@ -374,7 +385,7 @@ abrupt disconnect, malformed replies, and command errors containing private text
 Keep these controls alongside the real Redis consumer, not as a replacement.
 Also use that peer on an ephemeral loopback TCP port with Python's standard-library
 `ssl` support. Store test-only CA/server certificates and a private test key under
-`shoko-adapters/test/Redis/Fixture/`, using a certificate valid for the fixture's
+`shoko-redis-adapter/test/Redis/Fixture/`, using a certificate valid for the fixture's
 hostname and a documented validity interval. Configure Hedis to trust only that
 test CA and verify a successful encrypted command plus rejection of an untrusted
 certificate and wrong hostname. Add the test component's direct `tls` dependency
@@ -402,9 +413,9 @@ test-redis`, with bounded completion and no changes to core coverage semantics.
 ### M4 — Integrate the supported adapter into ordinary checks and documentation
 
 
-Add `test-redis` to `just check`. In `flake.module.nix`, add `pkgs.redis` to the
-adapter derivation's `nativeBuildInputs` and invoke `scripts/test-redis --binaries
-dist/build` in its existing `checkPhase`. Ensure any Python fixture and static test
+Add `test-redis` to `just check`. In `flake.module.nix`, define `shoko-redis-adapter`
+with the `adapter` helper, passing `pkgs.redis` and a `scripts/test-redis --binaries
+dist/build` check, and add it to `adapterPackages`. Ensure any Python fixture and static test
 assets are available in the Cabal source distribution and the native derivation.
 CI already invokes `just check`; keep one required path rather than an optional
 Redis-specific workflow. The native check must also fail if its server is missing.
@@ -462,7 +473,7 @@ new dependency graph demonstrably requires changing. Review the resulting diff.
 nix develop --command cabal update
 nix develop --command cabal build all --dry-run
 nix develop --command cabal freeze
-nix develop --command cabal build shoko-adapters:lib:shoko-adapters shoko-adapters:test:redis-adapter-test
+nix develop --command cabal build shoko-redis-adapter
 nix develop --command just test-redis
 ```
 
@@ -488,7 +499,7 @@ fixture, and metadata files before the native check; never stage unrelated work.
 derivation. For a focused native diagnostic, use:
 
 ```bash
-nix build .#shoko-adapters --no-link --no-write-lock-file
+nix build .#shoko-redis-adapter --no-link --no-write-lock-file
 ```
 
 Implementation commits follow Conventional Commits and include both trailers:
@@ -561,7 +572,7 @@ from a known backup if necessary, preserving other work.
 ## Interfaces and Dependencies
 
 The proposed public shape below is implemented in the three public Redis modules
-under `shoko-adapters/src/Shoko/Adapter/`, backed by the non-exposed
+under `shoko-redis-adapter/src/Shoko/Adapter/`, backed by the non-exposed
 `Shoko.Adapter.Redis.Internal` module. Resource and descriptor types shown without
 constructors remain opaque; error types are clarified below.
 The umbrella `Shoko.Adapter.Redis` re-exports the descriptor/evidence

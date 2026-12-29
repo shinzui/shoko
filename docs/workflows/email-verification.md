@@ -1,6 +1,6 @@
 # API-backed email verification
 
-Use `Shoko.Adapter.Email` and `Shoko.Adapter.Email.Resend` from `shoko-adapters` to
+Use `Shoko.Adapter.Email` and `Shoko.Adapter.Email.Resend` from `shoko-email-adapter` to
 observe application email at a controlled receiving address or supply email as an
 application input. The application may use any sending service. The first receiving
 provider is Resend. A successful POST establishes submission acceptance; an independent
@@ -23,11 +23,11 @@ Native Nix adapter checks run the same suite against packaged binaries.
 ## Describe first, acquire after preflight
 
 The complete compiling consumer is
-[`EmailSmoke/Scenario.hs`](../../shoko-adapters/example/EmailSmoke/Scenario.hs).
+[`EmailSmoke/Scenario.hs`](../../shoko-email-adapter/example/EmailSmoke/Scenario.hs).
 Its context-owned `SmokeOp` vocabulary distinguishes token allocation, sending an input,
-and observing receipt. [`Email/Contract.hs`](../../shoko-adapters/test/Email/Contract.hs)
+and observing receipt. [`Email/Contract.hs`](../../shoko-email-adapter/test/Email/Contract.hs)
 also demonstrates a separate application HTTP action producing welcome email and a typed
-subject/text predicate; [`Email/Sending.hs`](../../shoko-adapters/test/Email/Sending.hs)
+subject/text predicate; [`Email/Sending.hs`](../../shoko-email-adapter/test/Email/Sending.hs)
 shows inbound email causing an independently observed ticket.
 
 The scenario's receive portion uses the public correlation and observation APIs:
@@ -135,8 +135,8 @@ executes actions before expectations. That needs a separately designed bounded a
 
 ## Explicit live smoke
 
-[`EmailSmoke.hs`](../../shoko-adapters/example/EmailSmoke.hs) is a separately compiled
-native host. [`EmailSmoke/Config.hs`](../../shoko-adapters/example/EmailSmoke/Config.hs)
+[`EmailSmoke.hs`](../../shoko-email-adapter/example/EmailSmoke.hs) is a separately compiled
+native host. [`EmailSmoke/Config.hs`](../../shoko-email-adapter/example/EmailSmoke/Config.hs)
 uses the workspace-pinned Settei 0.2.0.0 packages. The adapter library and core do not
 import Settei. [`scripts/smoke-email`](../../scripts/smoke-email) locates the executable
 with `cabal list-bin` and delegates arguments without parsing configuration or printing

@@ -155,7 +155,7 @@ observed, at upstream revision `7394055de458bef8f6ec2e68231f3ca7932bb9be`.
 The matching **kiroku-store-migrations 0.7.1.0** release has the same revision.
 [The owning project](mori://shinzui/kiroku) supplies both releases. Fixtures vendor
 its complete ordered migration set verbatim, with license and per-file SHA-256
-hashes in `shoko-adapters/test/EventStore/Fixture/sources.json`; those bytes were
+hashes in `shoko-event-store-conformance/test/EventStore/Fixture/sources.json`; those bytes were
 compared with the selected upstream tag. No migration is applied to an existing
 application database.
 

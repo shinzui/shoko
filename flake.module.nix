@@ -4,6 +4,29 @@
     let
       schemaPython = pkgs.python3.withPackages (packages: [ packages.jsonschema ]);
       sourceIdentity = if self ? rev then "${self.rev}-clean" else self.dirtyRev or "source-unrecorded-dirty-state-unknown";
+      library = hself: name: src: pkgs.haskell.lib.appendConfigureFlag
+        (hself.callCabal2nix name src { })
+        "--ghc-option=-Werror";
+      # Adapter suites need an owned fixture, so a driver script replaces Cabal's runner.
+      adapter = hself: name: src: tools: check: (library hself name src).overrideAttrs (old: {
+        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ] ++ tools;
+        checkPhase = ''
+          runHook preCheck
+          ${check}
+          runHook postCheck
+        '';
+      });
+      adapterPackages = {
+        inherit (hs)
+          shoko-postgres-adapter
+          shoko-http-adapter
+          shoko-email-adapter
+          shoko-event-store
+          shoko-event-store-sql
+          shoko-kiroku-adapter
+          shoko-message-db-adapter
+          shoko-kafka-adapter;
+      };
       hs = pkgs.haskell.packages.ghc9124.override {
         overrides = hself: _hsuper: {
           rdkafka-hs = hself.callCabal2nix "rdkafka-hs"
@@ -77,22 +100,27 @@
           mmzk-typeid = pkgs.haskell.lib.dontCheck (hself.callHackageDirect
             { pkg = "mmzk-typeid"; ver = "0.7.1.2"; sha256 = "0rwawa7zrqqhld83y6h64v3010y8wray6kw94vp2ah4m7al9wicc"; }
             { });
-          shoko-core = pkgs.haskell.lib.appendConfigureFlag
-            (hself.callCabal2nix "shoko-core" ./shoko-core { })
-            "--ghc-option=-Werror";
-          shoko-adapters = (pkgs.haskell.lib.appendConfigureFlag
-            (hself.callCabal2nix "shoko-adapters" ./shoko-adapters { })
-            "--ghc-option=-Werror").overrideAttrs (old: {
-            nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3 pkgs.postgresql pkgs.apacheKafka ];
-            checkPhase = ''
-              runHook preCheck
-              SHOKO_TEST_SMOKE_WRAPPER=${./scripts/smoke-email} SHOKO_TEST_EMAIL_HOST_CHECK=${./scripts/test-email-host} python -P ${./scripts/test-email} --binaries dist/build
-              python ${./scripts/test-adapters} --binaries dist/build
-              python ${./scripts/test-event-stores} --binaries dist/build
-              python ${./scripts/test-kafka} --binaries dist/build
-              runHook postCheck
-            '';
-          });
+          shoko-core = library hself "shoko-core" ./shoko-core;
+          shoko-postgres-adapter = adapter hself "shoko-postgres-adapter" ./shoko-postgres-adapter [ pkgs.postgresql ] ''
+            python ${./scripts/test-adapters} --suite postgres --binaries dist/build
+          '';
+          shoko-http-adapter = adapter hself "shoko-http-adapter" ./shoko-http-adapter [ pkgs.postgresql ] ''
+            python ${./scripts/test-adapters} --suite http --binaries dist/build
+          '';
+          shoko-email-adapter = adapter hself "shoko-email-adapter" ./shoko-email-adapter [ ] ''
+            SHOKO_TEST_SMOKE_WRAPPER=${./scripts/smoke-email} SHOKO_TEST_EMAIL_HOST_CHECK=${./scripts/test-email-host} python -P ${./scripts/test-email} --binaries dist/build
+          '';
+          shoko-event-store = library hself "shoko-event-store" ./shoko-event-store;
+          shoko-event-store-sql = library hself "shoko-event-store-sql" ./shoko-event-store-sql;
+          # Exercised against real stores by shoko-event-store-conformance.
+          shoko-kiroku-adapter = library hself "shoko-kiroku-adapter" ./shoko-kiroku-adapter;
+          shoko-message-db-adapter = library hself "shoko-message-db-adapter" ./shoko-message-db-adapter;
+          shoko-event-store-conformance = adapter hself "shoko-event-store-conformance" ./shoko-event-store-conformance [ pkgs.postgresql ] ''
+            python ${./scripts/test-event-stores} --binaries dist/build
+          '';
+          shoko-kafka-adapter = adapter hself "shoko-kafka-adapter" ./shoko-kafka-adapter [ pkgs.apacheKafka ] ''
+            python ${./scripts/test-kafka} --binaries dist/build
+          '';
           shoko-cli = (pkgs.haskell.lib.appendConfigureFlags
             (hself.callCabal2nix "shoko-cli" ./shoko-cli { })
             [ "--ghc-option=-Werror" "--ghc-option=-DSHOKO_SOURCE=\"${sourceIdentity}\"" ]).overrideAttrs (old: {
@@ -143,35 +171,38 @@
     in
     {
       haskellProject.extraDevPackages = [ schemaPython pkgs.apacheKafka pkgs.haskell.packages.ghc9124.c2hs ];
-      packages.default = hs.shoko-cli;
-      packages.shoko-core = hs.shoko-core;
-      packages.shoko-adapters = hs.shoko-adapters;
-      packages.shoko-cli = hs.shoko-cli;
-      packages.shoko-suite = suite;
-      packages.shoko-workflow = workflow;
-      checks.workflow-v2 = pkgs.runCommand "shoko-workflow-v2" { nativeBuildInputs = [ schemaPython ]; } ''
-        python ${workflowSource}/scripts/test-workflow-v2
-        touch "$out"
-      '';
-      checks.scenario-catalog = pkgs.runCommand "shoko-scenario-catalog" { nativeBuildInputs = [ schemaPython ]; } ''
-        python ${./scripts/test-scenario-catalog} --suite ${suiteSource} --host ${hs.shoko-cli}/bin/shoko-consumer-host
-        touch "$out"
-      '';
-      checks.shoko-core = hs.shoko-core;
-      checks.shoko-adapters = hs.shoko-adapters;
-      checks.shoko-cli = hs.shoko-cli;
-      checks.result-schema = pkgs.runCommand "shoko-result-schema" { nativeBuildInputs = [ schemaPython ]; } ''
-        python ${./scripts/check-result-schema.py} ${./schemas/run-result-v3.schema.json} ${./shoko-core/test/golden}
-        touch "$out"
-      '';
-      checks.workflow-contract = pkgs.runCommand "shoko-workflow-contract" { nativeBuildInputs = [ schemaPython ]; } ''
-        cp -R ${./scripts} scripts
-        mkdir -p schemas integration/examples
-        cp ${./schemas/workflow-v1.schema.json} schemas/workflow-v1.schema.json
-        cp ${./integration/examples/workflow.example.json} integration/examples/workflow.example.json
-        python scripts/test-workflow-contract
-        python scripts/test-workflow-identity
-        touch "$out"
-      '';
+      packages = adapterPackages // {
+        default = hs.shoko-cli;
+        shoko-core = hs.shoko-core;
+        shoko-cli = hs.shoko-cli;
+        shoko-suite = suite;
+        shoko-workflow = workflow;
+      };
+      checks = adapterPackages // {
+        workflow-v2 = pkgs.runCommand "shoko-workflow-v2" { nativeBuildInputs = [ schemaPython ]; } ''
+          python ${workflowSource}/scripts/test-workflow-v2
+          touch "$out"
+        '';
+        scenario-catalog = pkgs.runCommand "shoko-scenario-catalog" { nativeBuildInputs = [ schemaPython ]; } ''
+          python ${./scripts/test-scenario-catalog} --suite ${suiteSource} --host ${hs.shoko-cli}/bin/shoko-consumer-host
+          touch "$out"
+        '';
+        shoko-core = hs.shoko-core;
+        shoko-event-store-conformance = hs.shoko-event-store-conformance;
+        shoko-cli = hs.shoko-cli;
+        result-schema = pkgs.runCommand "shoko-result-schema" { nativeBuildInputs = [ schemaPython ]; } ''
+          python ${./scripts/check-result-schema.py} ${./schemas/run-result-v3.schema.json} ${./shoko-core/test/golden}
+          touch "$out"
+        '';
+        workflow-contract = pkgs.runCommand "shoko-workflow-contract" { nativeBuildInputs = [ schemaPython ]; } ''
+          cp -R ${./scripts} scripts
+          mkdir -p schemas integration/examples
+          cp ${./schemas/workflow-v1.schema.json} schemas/workflow-v1.schema.json
+          cp ${./integration/examples/workflow.example.json} integration/examples/workflow.example.json
+          python scripts/test-workflow-contract
+          python scripts/test-workflow-identity
+          touch "$out"
+        '';
+      };
     };
 }
