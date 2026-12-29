@@ -22,6 +22,8 @@ with tempfile.TemporaryDirectory(prefix="shoko-email-", dir="/tmp") as temporary
         env = dict(os.environ, SHOKO_TEST_EMAIL="http://127.0.0.1:" + port.read_text())
         env.update({name: "http://127.0.0.1:1" for name in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY")})
         env.update(no_proxy="", NO_PROXY="")
+        # Short request budgets fail spuriously when a many-core host runs every test at once.
+        env["TASTY_NUM_THREADS"] = "1"
         if len(sys.argv) == 3 and sys.argv[1] == "--binaries":
             command = [str((root / sys.argv[2] / "email-adapter-test/email-adapter-test").resolve())]
         elif len(sys.argv) == 1:
