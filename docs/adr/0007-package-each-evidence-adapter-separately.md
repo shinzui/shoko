@@ -36,3 +36,6 @@ A new adapter is a new package with its own native check. `shoko-kafka-adapter` 
 the only package with a dependency that is absent from Hackage; whether to publish the others is a
 separate release decision. Internal bounds must be updated across more Cabal files
 when `shoko-core` or an adapter support package has a major version change.
+
+Update, 2026-12-29: shoko-kafka-adapter now depends on rdkafka-hs 1.2.0.0 from
+Hackage, so every adapter package can be published.

@@ -225,21 +225,22 @@ other Hackage package is viable: `librdkafka` and `kafka` are 0.0.0.0 placeholde
 only encodes the wire protocol.
 
 The selected client is [rdkafka-hs](mori://shinzui/rdkafka-hs/packages/rdkafka-hs)
-**1.0.0.1**, released on GitHub on 2026-10-23. The annotated tag `v1.0.0.1`
-(`33e2ab5f31be57e14c9820d4ad99032d3e9b41f1`) peels to
-`45d9e21ad3c72b56c482173e17ca3fa2bd8b1bc7`. Cabal's `source-repository-package`
-and the hashed Nix `callCabal2nix` override select that same immutable commit;
-component bounds are `>=1.0.0.1 && <1.1`. It is not on Hackage (`preferred.json`
-returns 404): distribution is tag-only per
-[ADR-7](mori://shinzui/rdkafka-hs/okf/adrs/concepts/ADR-7). The narrowed,
-owner-authorized ADR 0001 exception lasts until a Hackage release supplies the
-same observer API. No working-tree patches, branch pins, or relaxed bounds are used.
+**1.2.0.0**, uploaded to Hackage on 2026-12-29 (upstream tag `v1.2.0.0` at
+`6c0e3ca49f692e58663b36c2e4150ff78b6d1e87`). Component bounds are `>=1.2 && <1.3`.
+The Cabal freeze pins 1.2.0.0 under `index-state` 2026-12-29T06:00:00Z, and the Nix
+package set takes the same release through a hashed `callHackageDirect` override.
+This release ends the ADR 0001 exception for tag-only distribution: there is no
+`source-repository-package` and no git source override, so shoko-kafka-adapter can be
+published to Hackage. Until 2026-12-29 Shōko used the git-only 1.0.0.1 tag
+(`45d9e21ad3c72b56c482173e17ca3fa2bd8b1bc7`). No working-tree patches, branch pins,
+or relaxed bounds are used.
 
 [IR-2](mori://shinzui/rdkafka-hs/okf/improvement-requests/concepts/IR-2) provides
 assign-only construction, attributed EOF, and synchronous destruction.
 [IR-3](mori://shinzui/rdkafka-hs/okf/improvement-requests/concepts/IR-3) is completed
 in 1.0.0.1: consumed headers preserve their wire order, including duplicate names.
-The broker spike passes all 37 original checks against this release. Version
+The broker spike passed all 37 original checks against 1.0.0.1. The full Kafka suite
+(62 tests, including the spike) passes against 1.2.0.0 on Apache Kafka 4.3.1. Version
 1.0.0.0 remains the recorded failing baseline; Shōko has no local header reversal.
 
 The client requires GHC 9.12 or newer and librdkafka 2.15 or newer, enforced by

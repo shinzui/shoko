@@ -29,15 +29,14 @@
       };
       hs = pkgs.haskell.packages.ghc9124.override {
         overrides = hself: _hsuper: {
-          rdkafka-hs = hself.callCabal2nix "rdkafka-hs"
-            (pkgs.fetchFromGitHub {
-              owner = "shinzui";
-              repo = "rdkafka-hs";
-              rev = "45d9e21ad3c72b56c482173e17ca3fa2bd8b1bc7";
-              hash = "sha256-lno5sy1FDVLTzHeunuUmnbqNAMGGrFymWyJg/5KgwuM=";
-            })
-            { };
           # Released packages newer than the managed all-cabal-hashes snapshot.
+          rdkafka-hs = hself.callHackageDirect
+            {
+              pkg = "rdkafka-hs";
+              ver = "1.2.0.0";
+              sha256 = "sha256-KXMQ4hc9nT8zHSi7fa0D4Aa1U9BhuLJASqvZ2eNCuUQ=";
+            }
+            { };
           settei = hself.callHackageDirect
             {
               pkg = "settei";

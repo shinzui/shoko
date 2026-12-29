@@ -279,7 +279,7 @@ environment.
 Allocate a fresh run-local reader with `kafka settings source query`, then bind
 `kafkaObservation source query` using the same descriptor. Allocation performs no
 broker IO: policy resolution precedes the pre-action source baseline. The client
-is [rdkafka-hs](mori://shinzui/rdkafka-hs/packages/rdkafka-hs) 1.0.0.1, whose
+is [rdkafka-hs](mori://shinzui/rdkafka-hs/packages/rdkafka-hs) 1.2.0.0 from Hackage, whose
 consumed headers preserve wire order. Every client is destroyed synchronously
 on return, error, or deadline cancellation. Executables must use `-threaded`.
 See [dependency evidence](dependencies.md).

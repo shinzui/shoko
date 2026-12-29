@@ -50,6 +50,9 @@ matching hashed Nix source override. No branch pins, copied working-tree edits,
 or bounds waivers are permitted. Apache Kafka is a development/test fixture;
 private Redpanda stays disabled. See [dependency evidence](../dependencies.md).
 
+Update, 2026-12-29: the exception has ended. rdkafka-hs 1.2.0.0 is on Hackage and
+Shōko depends on it from there, with no git pin.
+
 Promote a Kafka client into the public adapter only after its broker-backed
 spike passes, including ordered duplicate headers. Version 1.0.0.0 reversed
 consumed header order; [IR-3](mori://shinzui/rdkafka-hs/okf/improvement-requests/concepts/IR-3)

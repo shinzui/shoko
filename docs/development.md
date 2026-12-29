@@ -56,8 +56,8 @@ checkpoint rows must remain unchanged. No staging access is required.
 the application's committed offsets resulted. Sanitized broker log tails from a
 failed run are kept under the ignored `.dev/kafka-tests/`. The suite combines
 controlled scanner checks, a direct released-client spike, and public-runner
-contracts against the real broker. `rdkafka-hs` 1.0.0.1 fixes the header-order
-regression found by the spike. The shell enables `nix.kafka = true` for librdkafka
+contracts against the real broker. `rdkafka-hs` 1.0.0.1 fixed the header-order
+regression found by the spike, and the suite now runs against 1.2.0.0 from Hackage. The shell enables `nix.kafka = true` for librdkafka
 and adds `c2hs` for the client's FFI build. Every executable linking `rdkafka-hs`
 must use `-threaded` (see [dependency evidence](dependencies.md)).
 First-party code treats warnings as errors through `cabal.project` and the Nix

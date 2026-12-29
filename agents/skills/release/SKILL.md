@@ -60,19 +60,11 @@ including the dependencies of its test suites:
 | 8 | shoko-kiroku-adapter | `shoko-kiroku-adapter/` | component | shoko-core, shoko-event-store, shoko-event-store-sql |
 | 9 | shoko-kafka-adapter | `shoko-kafka-adapter/` | component | shoko-core, shoko-event-store |
 
-**shoko-kafka-adapter has a precondition.** It can be published only once it
-builds against `rdkafka-hs` from Hackage. Check both of these before including
-it in a run:
-
-- `cabal.project` has no `source-repository-package` for `rdkafka-hs`.
-- The `rdkafka-hs` bound in `shoko-kafka-adapter.cabal` admits a version that
-  is on Hackage (`cabal info rdkafka-hs`). Hackage has 1.1.0.0 and later. A
-  `<1.1` bound only matches the old git-only 1.0.0.1.
-
-If either check fails, **leave shoko-kafka-adapter out of the run** and tell
-the user that it is waiting for the move to `rdkafka-hs` from Hackage. Don't
-change its bound or remove the pin as part of a release. That is a code
-change with its own tests.
+**shoko-kafka-adapter must build from Hackage.** It depends on `rdkafka-hs`
+from Hackage (`>=1.2 && <1.3`). Before including it in a run, check that
+`cabal.project` has no `source-repository-package`, so that nothing is pinned
+to git again. If something is, **leave shoko-kafka-adapter out of the run**
+and tell the user why. Don't remove a pin as part of a release.
 
 These packages are **never released**, uploaded, or tagged. Still keep their
 internal bounds current (step 3) so the workspace keeps building:
@@ -107,7 +99,7 @@ internal bounds current (step 3) so the workspace keeps building:
 - Otherwise, list the commits since the last tag:
   - Core group: `git log --oneline v<last>..HEAD -- shoko-core shoko-cli`
   - Component: `git log --oneline <pkg>-v<last>..HEAD -- <pkg-dir>`
-- Check the shoko-kafka-adapter precondition (see "Packages").
+- Check that `cabal.project` has no git pin (see "Packages").
 
 Present one summary table:
 
@@ -116,7 +108,7 @@ Present one summary table:
 | shoko-core / shoko-cli | … | `v…` or "none (first release)" | … | release / skip |
 | shoko-postgres-adapter | … | … | … | release / skip |
 | … | | | | |
-| shoko-kafka-adapter | … | … | … | release / skip / blocked (rdkafka-hs) |
+| shoko-kafka-adapter | … | … | … | release / skip / blocked (git pin) |
 
 If nothing can be released, tell the user and stop.
 
@@ -336,8 +328,7 @@ same command again, which is safe to repeat. **Don't** tag or upload again.
   any tag.
 - If any step fails, **stop and report the error.** Don't continue.
 - If an upload fails, don't upload anything that depends on that package.
-- Publish shoko-kafka-adapter only when it builds against `rdkafka-hs` from
-  Hackage, with no git pin.
+- Publish shoko-kafka-adapter only when `cabal.project` has no git pin.
 - Never upload or tag shoko-message-db-adapter or
   shoko-event-store-conformance.
 - `cabal upload --publish` can't be undone, and Hackage never accepts the same
